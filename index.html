@@ -3,19 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Golden Casino Mini App</title>
+  <title>Casino Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg-dark: #11091f;
-      --bg-card: #1d1133;
-      --gold: #f5c542;
-      --gold-dark: #c99114;
-      --purple-glow: #6d28d9;
-      --text-main: #ffffff;
-      --text-muted: #b8a9d6;
-      --green-felt: #0d4a2d;
-      --green-felt-dark: #062b19;
+      --bg-primary: #0b0d12;
+      --bg-secondary: #131722;
+      --bg-elevated: #1a2030;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-accent: rgba(212, 175, 55, 0.35);
+      --accent-gold: #d4af37;
+      --accent-gold-soft: rgba(212, 175, 55, 0.14);
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --success: #10b981;
+      --danger: #ef4444;
     }
 
     * {
@@ -24,623 +26,486 @@
       padding: 0;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     body {
-      background: radial-gradient(circle at top, #2c1254 0%, #11091f 75%);
-      color: var(--text-main);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      overflow-x: hidden;
     }
 
-    /* Header & Balance Bar */
-    .top-bar {
+    /* Top Bar */
+    .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px;
-      background: rgba(15, 8, 28, 0.92);
-      border-bottom: 1px solid rgba(245, 197, 66, 0.25);
+      padding: 12px 14px;
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-subtle);
       position: sticky;
       top: 0;
-      z-index: 50;
-      backdrop-filter: blur(8px);
+      z-index: 40;
     }
 
-    .brand-title {
-      font-weight: 800;
-      font-size: 16px;
-      color: var(--gold);
-      letter-spacing: 0.5px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .balance-pill {
-      background: linear-gradient(135deg, #271744, #180d2c);
-      border: 1px solid var(--gold);
-      border-radius: 999px;
-      padding: 5px 14px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 800;
+    .brand {
       font-size: 14px;
-      box-shadow: 0 0 12px rgba(245, 197, 66, 0.2);
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--text-primary);
     }
 
-    .balance-pill span.val {
-      color: var(--gold);
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .balance-box {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-accent);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-gold);
       direction: ltr;
     }
 
-    .sound-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: #fff;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      font-size: 16px;
+    .icon-btn {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: 8px;
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
     }
 
-    /* Game Switcher Tabs */
-    .game-tabs {
+    .icon-btn.active {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+      background-color: var(--accent-gold-soft);
+    }
+
+    /* Notice Banner */
+    .notice {
+      display: none;
+      margin: 10px 14px 0;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background-color: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    /* Navigation Tabs */
+    .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      padding: 10px 14px 6px;
+      padding: 12px 14px 6px;
     }
 
-    .tab-btn {
+    .tab {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
       padding: 10px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text-muted);
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-      transition: 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .tab-btn.active {
-      background: linear-gradient(135deg, #f5c542, #c98a10);
-      color: #160c00;
-      border-color: #ffe07d;
-      box-shadow: 0 4px 15px rgba(245, 197, 66, 0.35);
-    }
-
-    .screen {
-      display: none;
-      flex: 1;
-      padding: 8px 12px 18px;
-      flex-direction: column;
-    }
-
-    .screen.active {
-      display: flex;
-    }
-
-    /* ================= GOLDEN TREE SLOT ================= */
-    .slot-header {
-      text-align: center;
-      margin: 4px 0 8px;
-    }
-
-    .golden-badge {
-      display: inline-block;
-      padding: 5px 22px;
-      border-radius: 10px;
-      background: linear-gradient(180deg, #3b196b 0%, #1d0b38 100%);
-      border: 2px solid var(--gold);
-      color: var(--gold);
-      font-weight: 900;
-      font-size: 17px;
-      letter-spacing: 1.5px;
-      text-shadow: 0 0 10px rgba(245, 197, 66, 0.7);
-      box-shadow: 0 0 18px rgba(245, 197, 66, 0.25);
-    }
-
-    .free-spins-banner {
-      display: none;
-      margin-top: 6px;
-      background: linear-gradient(90deg, #b91c1c, #f59e0b, #b91c1c);
-      color: #fff;
-      font-weight: 900;
+      border-radius: 8px;
       font-size: 13px;
-      padding: 5px 12px;
-      border-radius: 8px;
-      animation: pulseGlow 1.2s infinite;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
     }
 
-    @keyframes pulseGlow {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.03); }
+    .tab.active {
+      background-color: var(--accent-gold-soft);
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
     }
 
-    .slot-machine-frame {
-      background: linear-gradient(180deg, #2b134d, #16092b);
-      border: 2.5px solid var(--gold);
-      border-radius: 16px;
-      padding: 8px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(109, 40, 217, 0.45);
-      position: relative;
+    .view {
+      display: none;
+      flex: 1;
+      padding: 8px 14px 20px;
+      flex-direction: column;
+      gap: 10px;
     }
 
-    .reels-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
-      direction: ltr;
+    .view.active {
+      display: flex;
     }
 
-    .reel-col {
-      background: rgba(12, 5, 24, 0.85);
-      border: 1px solid rgba(245, 197, 66, 0.28);
+    /* SUGAR RUSH 7x7 BOARD */
+    .sr-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
       border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 4px;
-      overflow: hidden;
-      position: relative;
+      padding: 8px 12px;
+      font-size: 12px;
     }
 
-    .reel-col.expanded-tree {
-      background: linear-gradient(180deg, #5c3d04, #f5c542 45%, #784b06 100%);
-      border: 2px solid #fff3b0;
-      box-shadow: 0 0 20px rgba(245, 197, 66, 0.85);
-      justify-content: center;
-      align-items: center;
-    }
-
-    .symbol-cell {
-      height: 64px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.03);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 32px;
-      position: relative;
-      transition: transform 0.15s, box-shadow 0.2s;
-    }
-
-    .symbol-cell.win {
-      background: radial-gradient(circle, rgba(245, 197, 66, 0.42), rgba(245, 197, 66, 0.08));
-      border: 1.5px solid var(--gold);
-      box-shadow: 0 0 14px rgba(245, 197, 66, 0.7);
-      animation: winBounce 0.6s ease infinite alternate;
-    }
-
-    @keyframes winBounce {
-      from { transform: scale(0.96); }
-      to { transform: scale(1.06); }
-    }
-
-    .sym-7 {
-      font-weight: 900;
-      font-size: 32px;
-      color: #ffef9f;
-      text-shadow: 0 0 6px #ff4500, 0 0 14px #ff0000, 0 2px 0 #8b0000;
-    }
-
-    .expanded-tree-visual {
-      text-align: center;
-      padding: 6px 2px;
-    }
-    .expanded-tree-visual .tree-emoji {
-      font-size: 56px;
-      filter: drop-shadow(0 0 10px #fff);
-      display: block;
-    }
-    .expanded-tree-visual .tree-tag {
-      background: #1a0b2e;
-      color: var(--gold);
-      font-size: 10px;
-      font-weight: 900;
-      padding: 2px 6px;
-      border-radius: 6px;
-      border: 1px solid var(--gold);
-      margin-top: 4px;
-      display: inline-block;
-    }
-
-    .slot-status {
-      text-align: center;
-      min-height: 28px;
-      margin: 8px 0 4px;
+    .sr-title {
       font-weight: 800;
       font-size: 14px;
-      color: var(--gold);
+      letter-spacing: 0.6px;
+      color: var(--text-primary);
+    }
+
+    .sr-fs-badge {
+      display: none;
+      background-color: var(--accent-gold-soft);
+      border: 1px solid var(--accent-gold);
+      color: var(--accent-gold);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .sr-board-wrap {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 8px;
+    }
+
+    .sr-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      direction: ltr;
+    }
+
+    .sr-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      background-color: var(--bg-primary);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-size: 20px;
+      transition: transform 0.14s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .sr-cell.matched {
+      background-color: rgba(212, 175, 55, 0.25);
+      border-color: var(--accent-gold);
+      transform: scale(0.94);
+    }
+
+    .sr-mult {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background-color: rgba(212, 175, 55, 0.9);
+      color: #0b0d12;
+      line-height: 1.1;
+    }
+
+    .status-bar {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 9px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      min-height: 38px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    /* Bet Selector (10 to 500) */
-    .bet-bar {
-      display: flex;
+    /* Bet Selector (10 - 500) */
+    .bet-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
       gap: 6px;
-      justify-content: space-between;
-      margin: 6px 0 10px;
       direction: ltr;
     }
 
-    .bet-chip {
-      flex: 1;
-      padding: 8px 2px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(25, 13, 46, 0.9);
-      color: #e2d8f3;
-      font-weight: 800;
+    .bet-btn {
+      padding: 8px 4px;
+      border-radius: 8px;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
       font-size: 12px;
+      font-weight: 700;
       cursor: pointer;
-      transition: 0.15s;
     }
 
-    .bet-chip.active {
-      border-color: var(--gold);
-      background: linear-gradient(180deg, #4b2582, #251047);
-      color: var(--gold);
-      box-shadow: 0 0 10px rgba(245, 197, 66, 0.4);
-      transform: translateY(-1px);
+    .bet-btn.active {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+      background-color: var(--accent-gold-soft);
     }
 
-    /* Slot Main Controls */
-    .slot-controls {
+    /* Controls */
+    .controls-row {
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 10px;
-      margin-top: 4px;
-    }
-
-    .left-controls, .right-controls {
-      display: flex;
-      align-items: center;
+      grid-template-columns: 1fr 1.6fr 1fr;
       gap: 8px;
-    }
-    .right-controls {
-      justify-content: flex-end;
+      align-items: stretch;
     }
 
-    .buy-bonus-btn {
-      background: linear-gradient(180deg, #7e22ce, #4c1d95);
-      border: 2px solid var(--gold);
-      border-radius: 12px;
-      padding: 7px 10px;
-      color: #fff;
-      font-weight: 900;
-      font-size: 11px;
-      line-height: 1.2;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(126, 34, 206, 0.45);
-      text-align: center;
-    }
-    .buy-bonus-btn span {
-      display: block;
-      color: var(--gold);
+    .secondary-btn {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: 10px;
       font-size: 12px;
-    }
-
-    .spin-btn {
-      width: 78px;
-      height: 78px;
-      border-radius: 50%;
-      border: 3px solid var(--gold);
-      background: radial-gradient(circle at 30% 30%, #3d216b, #140826);
-      color: #fff;
-      font-size: 30px;
-      display: grid;
-      place-items: center;
+      font-weight: 700;
+      padding: 10px 8px;
       cursor: pointer;
-      box-shadow: 0 0 22px rgba(245, 197, 66, 0.45), inset 0 0 12px rgba(255, 255, 255, 0.15);
-      transition: transform 0.12s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
     }
 
-    .spin-btn:active {
-      transform: scale(0.93);
+    .secondary-btn.active {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+      background-color: var(--accent-gold-soft);
     }
-    .spin-btn:disabled {
-      opacity: 0.55;
+
+    .secondary-btn small {
+      color: var(--accent-gold);
+      font-size: 11px;
+    }
+
+    .primary-spin {
+      background-color: var(--accent-gold);
+      color: #0b0d12;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 12px;
+      cursor: pointer;
+      letter-spacing: 0.4px;
+    }
+
+    .primary-spin:disabled {
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
-    .mini-circle-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(255, 255, 255, 0.07);
-      color: #fff;
-      font-size: 14px;
-      font-weight: 800;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-    }
-
-    .mini-circle-btn.on {
-      border-color: var(--gold);
-      color: var(--gold);
-      background: rgba(245, 197, 66, 0.16);
-    }
-
-    /* ================= BLACKJACK ================= */
-    .bj-table {
-      background: radial-gradient(circle at center, var(--green-felt) 0%, var(--green-felt-dark) 100%);
-      border: 2.5px solid var(--gold);
-      border-radius: 18px;
+    /* BLACKJACK TABLE */
+    .bj-panel {
+      background-color: #0f291e;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
       padding: 14px 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 360px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 0 30px rgba(0, 0, 0, 0.45);
+      gap: 14px;
+      min-height: 340px;
     }
 
-    .hand-zone {
-      text-align: center;
-    }
-
-    .hand-label {
-      font-size: 13px;
-      color: #d1fae5;
-      font-weight: 700;
-      margin-bottom: 6px;
+    .bj-section-head {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 8px;
     }
 
-    .score-badge {
-      background: rgba(0, 0, 0, 0.5);
-      border: 1px solid var(--gold);
-      color: var(--gold);
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-size: 12px;
+    .bj-score {
+      background-color: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--accent-gold);
+      padding: 2px 8px;
+      border-radius: 6px;
       direction: ltr;
     }
 
-    .cards-row {
+    .bj-cards {
       display: flex;
-      justify-content: center;
       gap: 8px;
-      min-height: 86px;
+      min-height: 82px;
       flex-wrap: wrap;
       direction: ltr;
     }
 
-    .playing-card {
-      width: 58px;
-      height: 84px;
-      background: #ffffff;
-      color: #111827;
-      border-radius: 8px;
-      border: 1.5px solid #cbd5e1;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    .card {
+      width: 56px;
+      height: 80px;
+      background-color: #f8fafc;
+      color: #0f172a;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      padding: 5px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 5px 6px;
-      font-weight: 900;
-      font-size: 15px;
-      animation: dealCard 0.22s ease-out;
+      font-weight: 800;
+      font-size: 14px;
     }
 
-    @keyframes dealCard {
-      from { transform: translateY(-16px) scale(0.9); opacity: 0; }
-      to { transform: translateY(0) scale(1); opacity: 1; }
-    }
-
-    .playing-card.red {
+    .card.red {
       color: #dc2626;
     }
 
-    .playing-card.back {
-      background: repeating-linear-gradient(
-        45deg,
-        #1e3a8a,
-        #1e3a8a 6px,
-        #1d4ed8 6px,
-        #1d4ed8 12px
-      );
-      border: 2px solid #f5c542;
+    .card.back {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid var(--accent-gold);
     }
 
-    .card-center {
-      font-size: 24px;
+    .card-mid {
       text-align: center;
+      font-size: 20px;
       line-height: 1;
     }
 
-    .bj-status {
-      text-align: center;
-      background: rgba(0, 0, 0, 0.42);
-      border: 1px solid rgba(245, 197, 66, 0.35);
-      border-radius: 10px;
-      padding: 8px;
-      margin: 10px 0;
-      font-weight: 800;
-      font-size: 14px;
-      color: var(--gold);
-    }
-
-    .bj-actions {
+    .bj-btns {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin-top: 10px;
     }
 
-    .action-btn {
-      padding: 12px 6px;
-      border-radius: 12px;
-      border: none;
-      font-weight: 900;
-      font-size: 14px;
+    .bj-btn {
+      padding: 11px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 700;
       cursor: pointer;
-      transition: 0.15s;
     }
-    .action-btn:disabled {
+
+    .bj-btn:disabled {
       opacity: 0.4;
       cursor: not-allowed;
     }
 
-    .btn-deal {
+    .bj-btn.deal {
       grid-column: span 3;
-      background: linear-gradient(135deg, #f5c542, #d97706);
-      color: #1c1000;
-      font-size: 16px;
-      box-shadow: 0 4px 15px rgba(245, 197, 66, 0.35);
-    }
-    .btn-hit {
-      background: #16a34a;
-      color: #fff;
-    }
-    .btn-stand {
-      background: #dc2626;
-      color: #fff;
-    }
-    .btn-double {
-      background: #2563eb;
-      color: #fff;
-    }
-
-    .auth-warning {
-      background: rgba(220, 38, 38, 0.2);
-      border: 1px solid #ef4444;
-      color: #fecaca;
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 12px;
-      margin: 6px 12px 0;
-      text-align: center;
-      display: none;
+      background-color: var(--accent-gold);
+      color: #0b0d12;
+      border: none;
+      font-size: 14px;
+      font-weight: 800;
     }
   </style>
 </head>
 <body>
 
-  <!-- Top Bar -->
-  <div class="top-bar">
-    <div class="brand-title">👑 GOLDEN CASINO</div>
-    <div class="balance-pill">
-      <span>💰</span>
-      <span class="val" id="balanceDisplay">...</span>
+  <header class="topbar">
+    <div class="brand">CASINO CLUB</div>
+    <div class="topbar-right">
+      <div class="balance-box" id="balanceVal">0</div>
+      <button class="icon-btn active" id="soundBtn">SOUND ON</button>
     </div>
-    <button class="sound-btn" id="soundToggle" title="الصوت">🔊</button>
+  </header>
+
+  <div class="notice" id="demoNotice">
+    الوضع التجريبي مفعل. لربط الرصيد الفعلي افتح من زر البوت في تلغرام.
   </div>
 
-  <div class="auth-warning" id="authWarning">
-    ⚠️ افتح اللعبة من زر الدخول داخل بوت تلغرام لمزامنة رصيدك الحقيقي.
-  </div>
+  <nav class="tabs">
+    <button class="tab active" data-view="sugarView">SUGAR RUSH</button>
+    <button class="tab" data-view="bjView">BLACKJACK 21</button>
+  </nav>
 
-  <!-- Game Switcher -->
-  <div class="game-tabs">
-    <button class="tab-btn active" data-target="slotScreen">🌳 Golden Tree Slot</button>
-    <button class="tab-btn" data-target="bjScreen">🃏 Blackjack 21</button>
-  </div>
-
-  <!-- SCREEN 1: GOLDEN TREE SLOT -->
-  <div class="screen active" id="slotScreen">
-    <div class="slot-header">
-      <div class="golden-badge">GOLDEN TREE</div>
-      <div class="free-spins-banner" id="fsBanner">🔥 جولة البونص المجانية: متبقي <span id="fsCount">0</span> لفات</div>
+  <!-- SUGAR RUSH 7x7 -->
+  <section class="view active" id="sugarView">
+    <div class="sr-header">
+      <div class="sr-title">SUGAR RUSH · 7×7</div>
+      <div class="sr-fs-badge" id="fsBadge">FREE SPINS: <span id="fsRem">0</span></div>
     </div>
 
-    <div class="slot-machine-frame">
-      <div class="reels-grid" id="reelsGrid"></div>
+    <div class="sr-board-wrap">
+      <div class="sr-grid" id="srGrid"></div>
     </div>
 
-    <div class="slot-status" id="slotStatus">اختر قيمة الرهان واضغط تدوير 🎰</div>
+    <div class="status-bar" id="srStatus">الرهان المتاح: 10 إلى 500</div>
 
-    <!-- Bet Chips (10 to 500) -->
-    <div class="bet-bar" id="slotBetBar">
-      <button class="bet-chip active" data-bet="10">10</button>
-      <button class="bet-chip" data-bet="25">25</button>
-      <button class="bet-chip" data-bet="50">50</button>
-      <button class="bet-chip" data-bet="100">100</button>
-      <button class="bet-chip" data-bet="250">250</button>
-      <button class="bet-chip" data-bet="500">500</button>
+    <div class="bet-row" id="srBets">
+      <button class="bet-btn active" data-bet="10">10</button>
+      <button class="bet-btn" data-bet="25">25</button>
+      <button class="bet-btn" data-bet="50">50</button>
+      <button class="bet-btn" data-bet="100">100</button>
+      <button class="bet-btn" data-bet="250">250</button>
+      <button class="bet-btn" data-bet="500">500</button>
     </div>
 
-    <!-- Controls -->
-    <div class="slot-controls">
-      <div class="left-controls">
-        <button class="buy-bonus-btn" id="buyBonusBtn">
-          BUY BONUS
-          <span id="bonusPriceLabel">500</span>
-        </button>
-      </div>
-
-      <button class="spin-btn" id="spinBtn">↻</button>
-
-      <div class="right-controls">
-        <button class="mini-circle-btn" id="turboBtn" title="سرعة عالية">⚡</button>
-        <button class="mini-circle-btn" id="autoBtn" title="تدوير تلقائي">AUTO</button>
-      </div>
+    <div class="controls-row">
+      <button class="secondary-btn" id="buyBonusBtn">
+        <span>BUY BONUS</span>
+        <small id="bonusCost">500</small>
+      </button>
+      <button class="primary-spin" id="spinBtn">SPIN</button>
+      <button class="secondary-btn" id="autoBtn">
+        <span>AUTO SPIN</span>
+        <small id="autoState">OFF</small>
+      </button>
     </div>
-  </div>
+  </section>
 
-  <!-- SCREEN 2: BLACKJACK -->
-  <div class="screen" id="bjScreen">
-    <div class="bj-table">
-      <div class="hand-zone">
-        <div class="hand-label">
-          <span>الموزع (Dealer)</span>
-          <span class="score-badge" id="dealerScore">0</span>
+  <!-- BLACKJACK -->
+  <section class="view" id="bjView">
+    <div class="bj-panel">
+      <div>
+        <div class="bj-section-head">
+          <span>DEALER</span>
+          <span class="bj-score" id="dealerScore">0</span>
         </div>
-        <div class="cards-row" id="dealerCards"></div>
+        <div class="bj-cards" id="dealerCards"></div>
       </div>
 
-      <div class="bj-status" id="bjStatus">اختر قيمة الرهان واضغط توزيع الأوراق 🃏</div>
+      <div class="status-bar" id="bjStatus">اختر قيمة الرهان وابدأ الجولة</div>
 
-      <div class="hand-zone">
-        <div class="hand-label">
-          <span>يدك (Player)</span>
-          <span class="score-badge" id="playerScore">0</span>
+      <div>
+        <div class="bj-section-head">
+          <span>PLAYER</span>
+          <span class="bj-score" id="playerScore">0</span>
         </div>
-        <div class="cards-row" id="playerCards"></div>
+        <div class="bj-cards" id="playerCards"></div>
       </div>
     </div>
 
-    <div class="bet-bar" id="bjBetBar" style="margin-top: 10px;">
-      <button class="bet-chip active" data-bet="10">10</button>
-      <button class="bet-chip" data-bet="25">25</button>
-      <button class="bet-chip" data-bet="50">50</button>
-      <button class="bet-chip" data-bet="100">100</button>
-      <button class="bet-chip" data-bet="250">250</button>
-      <button class="bet-chip" data-bet="500">500</button>
+    <div class="bet-row" id="bjBets">
+      <button class="bet-btn active" data-bet="10">10</button>
+      <button class="bet-btn" data-bet="25">25</button>
+      <button class="bet-btn" data-bet="50">50</button>
+      <button class="bet-btn" data-bet="100">100</button>
+      <button class="bet-btn" data-bet="250">250</button>
+      <button class="bet-btn" data-bet="500">500</button>
     </div>
 
-    <div class="bj-actions">
-      <button class="action-btn btn-deal" id="bjDealBtn">توزيع الأوراق (DEAL)</button>
-      <button class="action-btn btn-hit" id="bjHitBtn" disabled>سحب (HIT)</button>
-      <button class="action-btn btn-stand" id="bjStandBtn" disabled>توقف (STAND)</button>
-      <button class="action-btn btn-double" id="bjDoubleBtn" disabled>مضاعفة (x2)</button>
+    <div class="bj-btns">
+      <button class="bj-btn deal" id="bjDeal">DEAL</button>
+      <button class="bj-btn" id="bjHit" disabled>HIT</button>
+      <button class="bj-btn" id="bjStand" disabled>STAND</button>
+      <button class="bj-btn" id="bjDouble" disabled>DOUBLE</button>
     </div>
-  </div>
+  </section>
 
   <script>
-    // ================= TELEGRAM & FIREBASE SYNC =================
     const FIREBASE_DB_URL = "https://blackjack-bot-27797-default-rtdb.firebaseio.com";
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
@@ -648,637 +513,554 @@
       tg.expand();
     }
 
-    let userId = null;
-    let userBalance = 0;
-    let isDemoMode = false;
+    let uid = null;
+    let balance = 0;
+    let demo = false;
 
-    function haptic(type = "light") {
+    function haptic(style = "light") {
       try {
-        if (tg && tg.HapticFeedback) {
-          if (type === "win") tg.HapticFeedback.notificationOccurred("success");
-          else if (type === "loss") tg.HapticFeedback.notificationOccurred("error");
-          else tg.HapticFeedback.impactOccurred(type);
-        }
-      } catch (e) {}
+        if (!tg || !tg.HapticFeedback) return;
+        if (style === "win" || style === "loss") tg.HapticFeedback.notificationOccurred(style === "win" ? "success" : "error");
+        else tg.HapticFeedback.impactOccurred(style);
+      } catch (_) {}
     }
 
-    function updateBalanceUI() {
-      document.getElementById("balanceDisplay").textContent = Number(userBalance).toFixed(2).replace(/\.00$/, "");
+    function renderBalance() {
+      const clean = Number(balance).toFixed(2).replace(/\.?0+$/, "");
+      document.getElementById("balanceVal").textContent = clean || "0";
     }
 
-    async function syncSaveBalance(newBal) {
-      userBalance = Math.max(0, Math.round(newBal * 100) / 100);
-      updateBalanceUI();
-      if (isDemoMode || !userId) return;
+    async function setBalance(nextVal) {
+      balance = Math.max(0, Math.round(nextVal * 100) / 100);
+      renderBalance();
+      if (demo || !uid) return;
       try {
-        await fetch(`${FIREBASE_DB_URL}/users/${userId}.json`, {
+        await fetch(`${FIREBASE_DB_URL}/users/${uid}.json`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ balance: userBalance })
+          body: JSON.stringify({ balance })
         });
       } catch (e) {
-        console.error("Balance sync error:", e);
+        console.error(e);
       }
     }
 
-    async function initUserSession() {
+    async function loadUser() {
       const params = new URLSearchParams(window.location.search);
-      const authToken = params.get("auth_token");
+      const token = params.get("auth_token");
       const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
 
       try {
         if (tgUser && tgUser.id) {
-          const res = await fetch(`${FIREBASE_DB_URL}/users/${tgUser.id}.json`);
-          const data = await res.json();
-          if (data) {
-            userId = tgUser.id;
-            userBalance = Number(data.balance || 0);
-            updateBalanceUI();
+          const r = await fetch(`${FIREBASE_DB_URL}/users/${tgUser.id}.json`);
+          const d = await r.json();
+          if (d) {
+            uid = tgUser.id;
+            balance = Number(d.balance || 0);
+            renderBalance();
             return;
           }
         }
-
-        if (authToken) {
-          const res = await fetch(`${FIREBASE_DB_URL}/users.json`);
-          const allUsers = await res.json();
-          if (allUsers && typeof allUsers === "object") {
-            for (const [uid, u] of Object.entries(allUsers)) {
-              if (u && u.token === authToken) {
-                userId = uid;
-                userBalance = Number(u.balance || 0);
-                updateBalanceUI();
+        if (token) {
+          const r = await fetch(`${FIREBASE_DB_URL}/users.json`);
+          const all = await r.json();
+          if (all && typeof all === "object") {
+            for (const [k, v] of Object.entries(all)) {
+              if (v && v.token === token) {
+                uid = k;
+                balance = Number(v.balance || 0);
+                renderBalance();
                 return;
               }
             }
           }
         }
       } catch (e) {
-        console.error("Init error:", e);
+        console.error(e);
       }
 
-      // Fallback demo mode if opened outside bot
-      isDemoMode = true;
-      userBalance = 1000;
-      document.getElementById("authWarning").style.display = "block";
-      updateBalanceUI();
+      demo = true;
+      balance = 1000;
+      document.getElementById("demoNotice").style.display = "block";
+      renderBalance();
     }
 
-    // ================= WEB AUDIO SYNTHESIZER =================
-    let soundEnabled = true;
-    let audioCtx = null;
+    // Audio
+    let soundOn = true;
+    let actx = null;
 
-    function getAudioCtx() {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) audioCtx = new Ctx();
-      }
-      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-      return audioCtx;
+    function tone(freq, dur, type = "sine", gainVal = 0.1, delay = 0) {
+      if (!soundOn) return;
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return;
+      if (!actx) actx = new C();
+      if (actx.state === "suspended") actx.resume();
+      const o = actx.createOscillator();
+      const g = actx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, actx.currentTime + delay);
+      g.gain.setValueAtTime(gainVal, actx.currentTime + delay);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + delay + dur);
+      o.connect(g);
+      g.connect(actx.destination);
+      o.start(actx.currentTime + delay);
+      o.stop(actx.currentTime + delay + dur);
     }
 
-    function playTone(freq, duration, type = "sine", vol = 0.14, delay = 0) {
-      if (!soundEnabled) return;
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
-      gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + delay);
-      osc.stop(ctx.currentTime + delay + duration);
-    }
-
-    const SFX = {
-      click: () => playTone(620, 0.06, "triangle", 0.12),
-      spinTick: () => playTone(260 + Math.random() * 140, 0.04, "square", 0.05),
-      reelStop: (i) => playTone(160 + i * 35, 0.11, "triangle", 0.18),
-      card: () => playTone(480, 0.07, "sine", 0.13),
-      win: () => {
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => playTone(f, 0.22, "triangle", 0.18, idx * 0.08));
-      },
-      bigWin: () => {
-        [523, 659, 784, 1046, 1318, 1568].forEach((f, idx) => playTone(f, 0.28, "sawtooth", 0.15, idx * 0.07));
-      },
-      lose: () => {
-        playTone(220, 0.18, "sawtooth", 0.12, 0);
-        playTone(175, 0.26, "sawtooth", 0.12, 0.15);
+    const Sound = {
+      tap: () => tone(540, 0.05, "triangle", 0.08),
+      pop: (idx = 0) => tone(420 + idx * 55, 0.09, "sine", 0.11, idx * 0.03),
+      win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, "triangle", 0.12, i * 0.07)),
+      loss: () => {
+        tone(210, 0.14, "sawtooth", 0.08, 0);
+        tone(165, 0.2, "sawtooth", 0.08, 0.12);
       }
     };
 
-    document.getElementById("soundToggle").addEventListener("click", () => {
-      soundEnabled = !soundEnabled;
-      document.getElementById("soundToggle").textContent = soundEnabled ? "🔊" : "🔇";
-      if (soundEnabled) SFX.click();
+    document.getElementById("soundBtn").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? "SOUND ON" : "MUTED";
+      e.target.classList.toggle("active", soundOn);
+      if (soundOn) Sound.tap();
     });
 
-    // ================= TABS SWITCHING =================
-    document.querySelectorAll(".tab-btn").forEach(btn => {
+    // Tabs
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        Sound.tap();
+        haptic("light");
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.view).classList.add("active");
+      });
+    });
+
+    // SUGAR RUSH 7x7 ENGINE
+    const ROWS = 7;
+    const COLS = 7;
+    const CANDIES = [
+      { id: "c1", glyph: "🍬", mult: 0.25 },
+      { id: "c2", glyph: "🍭", mult: 0.35 },
+      { id: "c3", glyph: "🍩", mult: 0.5 },
+      { id: "c4", glyph: "🧁", mult: 0.75 },
+      { id: "c5", glyph: "🍓", mult: 1.0 },
+      { id: "c6", glyph: "⭐", mult: 1.8 }
+    ];
+
+    let srBet = 10;
+    let srBusy = false;
+    let srAuto = false;
+    let srFreeSpins = 0;
+    let board = [];
+    let spotMult = [];
+
+    function initSpots() {
+      spotMult = Array.from({ length: ROWS }, () => Array(COLS).fill(1));
+    }
+
+    function randCandy() {
+      return CANDIES[Math.floor(Math.random() * CANDIES.length)];
+    }
+
+    function createInitialBoard() {
+      initSpots();
+      board = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, randCandy));
+    }
+
+    function updateBonusLabel() {
+      document.getElementById("bonusCost").textContent = Math.min(500, srBet * 20);
+    }
+
+    document.querySelectorAll("#srBets .bet-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        SFX.click();
+        if (srBusy || srFreeSpins > 0) return;
+        Sound.tap();
         haptic("light");
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+        document.querySelectorAll("#srBets .bet-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        document.getElementById(btn.dataset.target).classList.add("active");
+        srBet = Number(btn.dataset.bet);
+        updateBonusLabel();
       });
     });
 
-    // ================= GOLDEN TREE SLOT LOGIC =================
-    const SYMBOLS = [
-      { id: "cherry", icon: "🍒", mult: 1.5, weight: 30 },
-      { id: "lemon", icon: "🍋", mult: 2.0, weight: 26 },
-      { id: "plum", icon: "🍇", mult: 2.5, weight: 22 },
-      { id: "bell", icon: "🔔", mult: 4.0, weight: 14 },
-      { id: "seven", icon: "7", mult: 8.0, weight: 8, isSeven: true },
-      { id: "tree", icon: "🌳", mult: 10.0, weight: 5, isTree: true }
-    ];
-
-    const PAYLINES = [
-      [1, 1, 1, 1, 1], // Middle
-      [0, 0, 0, 0, 0], // Top
-      [2, 2, 2, 2, 2], // Bottom
-      [0, 1, 2, 1, 0], // V shape
-      [2, 1, 0, 1, 2], // Inverted V
-      [0, 0, 1, 2, 2], // Diagonal down
-      [2, 2, 1, 0, 0]  // Diagonal up
-    ];
-
-    let slotBet = 10;
-    let isSpinning = false;
-    let turboMode = false;
-    let autoSpin = false;
-    let freeSpinsLeft = 0;
-
-    function updateBonusPrice() {
-      const price = Math.min(500, slotBet * 50);
-      document.getElementById("bonusPriceLabel").textContent = price;
-    }
-    updateBonusPrice();
-
-    document.querySelectorAll("#slotBetBar .bet-chip").forEach(chip => {
-      chip.addEventListener("click", () => {
-        if (isSpinning || freeSpinsLeft > 0) return;
-        SFX.click();
-        haptic("light");
-        document.querySelectorAll("#slotBetBar .bet-chip").forEach(c => c.classList.remove("active"));
-        chip.classList.add("active");
-        slotBet = Number(chip.dataset.bet);
-        updateBonusPrice();
-      });
-    });
-
-    document.getElementById("turboBtn").addEventListener("click", (e) => {
-      SFX.click();
-      turboMode = !turboMode;
-      e.currentTarget.classList.toggle("on", turboMode);
-    });
-
-    document.getElementById("autoBtn").addEventListener("click", (e) => {
-      SFX.click();
-      autoSpin = !autoSpin;
-      e.currentTarget.classList.toggle("on", autoSpin);
-      if (autoSpin && !isSpinning) spinSlot();
-    });
-
-    function weightedSymbol(allowTree = true) {
-      const pool = allowTree ? SYMBOLS : SYMBOLS.filter(s => !s.isTree);
-      const totalW = pool.reduce((acc, s) => acc + s.weight, 0);
-      let r = Math.random() * totalW;
-      for (const s of pool) {
-        if (r < s.weight) return s;
-        r -= s.weight;
+    function drawBoard(highlightSet = new Set()) {
+      const grid = document.getElementById("srGrid");
+      grid.innerHTML = "";
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const item = board[r][c];
+          const m = spotMult[r][c];
+          const el = document.createElement("div");
+          el.className = "sr-cell" + (highlightSet.has(`${r},${c}`) ? " matched" : "");
+          el.textContent = item ? item.glyph : "";
+          if (m > 1) {
+            const tag = document.createElement("span");
+            tag.className = "sr-mult";
+            tag.textContent = `x${m}`;
+            el.appendChild(tag);
+          }
+          grid.appendChild(el);
+        }
       }
-      return pool[0];
     }
 
-    function renderGrid(matrix, expandedCols = [], winCoords = new Set()) {
-      const gridEl = document.getElementById("reelsGrid");
-      gridEl.innerHTML = "";
-      for (let c = 0; c < 5; c++) {
-        const colEl = document.createElement("div");
-        colEl.className = "reel-col";
-        if (expandedCols.includes(c)) {
-          colEl.classList.add("expanded-tree");
-          colEl.innerHTML = `
-            <div class="expanded-tree-visual">
-              <span class="tree-emoji">🌳</span>
-              <span class="tree-tag">WILD x2</span>
-            </div>
-          `;
-        } else {
-          for (let r = 0; r < 3; r++) {
-            const sym = matrix[c][r];
-            const cell = document.createElement("div");
-            cell.className = "symbol-cell";
-            if (winCoords.has(`${c}-${r}`)) cell.classList.add("win");
-            if (sym.isSeven) {
-              cell.innerHTML = `<span class="sym-7">7</span>`;
-            } else {
-              cell.textContent = sym.icon;
+    function findClusters() {
+      const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      const clusters = [];
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (visited[r][c] || !board[r][c]) continue;
+          const targetId = board[r][c].id;
+          const queue = [[r, c]];
+          const group = [];
+          visited[r][c] = true;
+
+          while (queue.length > 0) {
+            const [cr, cc] = queue.shift();
+            group.push([cr, cc]);
+            for (const [dr, dc] of dirs) {
+              const nr = cr + dr;
+              const nc = cc + dc;
+              if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !visited[nr][nc] && board[nr][nc]?.id === targetId) {
+                visited[nr][nc] = true;
+                queue.push([nr, nc]);
+              }
             }
-            colEl.appendChild(cell);
+          }
+
+          if (group.length >= 5) {
+            clusters.push({ candy: board[r][c], cells: group });
           }
         }
-        gridEl.appendChild(colEl);
+      }
+      return clusters;
+    }
+
+    function tumbleBoard() {
+      for (let c = 0; c < COLS; c++) {
+        const stack = [];
+        for (let r = ROWS - 1; r >= 0; r--) {
+          if (board[r][c] !== null) stack.push(board[r][c]);
+        }
+        for (let r = ROWS - 1; r >= 0; r--) {
+          const idx = ROWS - 1 - r;
+          board[r][c] = idx < stack.length ? stack[idx] : randCandy();
+        }
       }
     }
 
-    // Initial board
-    let currentMatrix = Array.from({ length: 5 }, () => [
-      weightedSymbol(false),
-      weightedSymbol(false),
-      weightedSymbol(false)
-    ]);
-    renderGrid(currentMatrix);
+    async function runSugarSpin() {
+      if (srBusy) return;
+      const isFree = srFreeSpins > 0;
 
-    document.getElementById("buyBonusBtn").addEventListener("click", async () => {
-      if (isSpinning || freeSpinsLeft > 0) return;
-      const cost = Math.min(500, slotBet * 50);
-      if (userBalance < cost) {
-        SFX.lose();
-        haptic("loss");
-        document.getElementById("slotStatus").textContent = `❌ رصيدك غير كافٍ لشراء البونص (${cost})`;
-        return;
-      }
-      SFX.bigWin();
-      haptic("win");
-      await syncSaveBalance(userBalance - cost);
-      freeSpinsLeft = 5;
-      document.getElementById("fsBanner").style.display = "block";
-      document.getElementById("fsCount").textContent = freeSpinsLeft;
-      document.getElementById("slotStatus").textContent = "🔥 تم تفعيل 5 لفات مجانية مع الشجرة الذهبية!";
-      setTimeout(() => spinSlot(), 500);
-    });
-
-    async function spinSlot() {
-      if (isSpinning) return;
-
-      const isFree = freeSpinsLeft > 0;
       if (!isFree) {
-        if (userBalance < slotBet) {
-          autoSpin = false;
-          document.getElementById("autoBtn").classList.remove("on");
-          SFX.lose();
+        if (balance < srBet) {
+          srAuto = false;
+          document.getElementById("autoState").textContent = "OFF";
+          document.getElementById("autoBtn").classList.remove("active");
+          Sound.loss();
           haptic("loss");
-          document.getElementById("slotStatus").textContent = "❌ رصيدك غير كافٍ! اشحن من البوت للمتابعة.";
+          document.getElementById("srStatus").textContent = "الرصيد غير كافٍ لإتمام الرهان";
           return;
         }
-        await syncSaveBalance(userBalance - slotBet);
+        await setBalance(balance - srBet);
+        initSpots();
       } else {
-        freeSpinsLeft--;
-        document.getElementById("fsCount").textContent = freeSpinsLeft;
+        srFreeSpins--;
+        document.getElementById("fsRem").textContent = srFreeSpins;
       }
 
-      isSpinning = true;
+      srBusy = true;
       document.getElementById("spinBtn").disabled = true;
-      document.getElementById("slotStatus").textContent = isFree ? "🌳 جولة بونص مجانية..." : "🎰 جاري التدوير...";
+      document.getElementById("buyBonusBtn").disabled = true;
+      document.getElementById("srStatus").textContent = isFree ? "جولة بونص نشطة..." : "جاري اللعب...";
       haptic("medium");
 
-      // Generate target outcome
-      const finalMatrix = Array.from({ length: 5 }, (_, c) => {
-        const allowTree = c >= 1 && c <= 3; // Golden tree appears on middle reels 2, 3, 4
-        return [
-          weightedSymbol(allowTree),
-          weightedSymbol(allowTree),
-          weightedSymbol(allowTree)
-        ];
-      });
+      board = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, randCandy));
+      drawBoard();
 
-      // In Free Spins, guarantee at least 1 Golden Tree on reel 3 (index 2)
-      if (isFree) {
-        finalMatrix[2][1] = SYMBOLS.find(s => s.isTree);
-      }
+      let roundWin = 0;
+      let tumbleStep = 0;
 
-      const stepDelay = turboMode ? 45 : 75;
-      const baseTicks = turboMode ? 6 : 11;
+      while (true) {
+        await new Promise(res => setTimeout(res, 220));
+        const clusters = findClusters();
+        if (clusters.length === 0) break;
 
-      for (let tick = 0; tick < baseTicks + 8; tick++) {
-        const tempMatrix = currentMatrix.map((col, cIdx) => {
-          const stopTick = baseTicks + cIdx * 2;
-          if (tick >= stopTick) return finalMatrix[cIdx];
-          return [weightedSymbol(false), weightedSymbol(false), weightedSymbol(false)];
-        });
+        tumbleStep++;
+        const matchedSet = new Set();
+        let stepPayout = 0;
 
-        renderGrid(tempMatrix);
-        if (tick % 2 === 0) SFX.spinTick();
-
-        for (let cIdx = 0; cIdx < 5; cIdx++) {
-          if (tick === baseTicks + cIdx * 2) {
-            SFX.reelStop(cIdx);
-            haptic("light");
+        for (const cl of clusters) {
+          let cellMultSum = 0;
+          for (const [r, c] of cl.cells) {
+            matchedSet.add(`${r},${c}`);
+            cellMultSum += spotMult[r][c];
+            spotMult[r][c] = Math.min(128, spotMult[r][c] * 2);
           }
+          const sizeFactor = 1 + (cl.cells.length - 5) * 0.25;
+          stepPayout += srBet * cl.candy.mult * sizeFactor * (cellMultSum / cl.cells.length);
         }
-        await new Promise(r => setTimeout(r, stepDelay));
+
+        roundWin += stepPayout;
+        drawBoard(matchedSet);
+        Sound.pop(Math.min(6, tumbleStep));
+        document.getElementById("srStatus").textContent = `تتابع #${tumbleStep} · ربح ${roundWin.toFixed(2)}`;
+
+        await new Promise(res => setTimeout(res, 320));
+        for (const key of matchedSet) {
+          const [r, c] = key.split(",").map(Number);
+          board[r][c] = null;
+        }
+        tumbleBoard();
+        drawBoard();
       }
 
-      currentMatrix = finalMatrix;
-
-      // Check for Golden Tree expansion
-      const expandedCols = [];
-      for (let c = 0; c < 5; c++) {
-        if (currentMatrix[c].some(s => s.isTree)) {
-          expandedCols.push(c);
-        }
-      }
-
-      // Evaluate Paylines
-      let totalWin = 0;
-      const winCoords = new Set();
-      const treeMultiplier = expandedCols.length > 0 ? Math.pow(2, expandedCols.length) : 1;
-
-      for (const line of PAYLINES) {
-        let targetSym = null;
-        let matchCount = 0;
-
-        for (let c = 0; c < 5; c++) {
-          const r = line[c];
-          const isWild = expandedCols.includes(c);
-          const cellSym = currentMatrix[c][r];
-
-          if (isWild) {
-            matchCount++;
-          } else if (!targetSym) {
-            targetSym = cellSym;
-            matchCount++;
-          } else if (cellSym.id === targetSym.id) {
-            matchCount++;
-          } else {
-            break;
-          }
-        }
-
-        if (matchCount >= 3) {
-          const baseSym = targetSym || SYMBOLS.find(s => s.isTree);
-          const countFactor = matchCount === 3 ? 1 : matchCount === 4 ? 2.5 : 6;
-          totalWin += slotBet * baseSym.mult * countFactor * treeMultiplier;
-          for (let c = 0; c < matchCount; c++) {
-            winCoords.add(`${c}-${line[c]}`);
-          }
-        }
-      }
-
-      totalWin = Math.round(totalWin * 100) / 100;
-      renderGrid(currentMatrix, expandedCols, winCoords);
-
-      if (totalWin > 0) {
-        await syncSaveBalance(userBalance + totalWin);
-        if (totalWin >= slotBet * 5) {
-          SFX.bigWin();
-          document.getElementById("slotStatus").textContent = `🔥 ربح ضخم! +${totalWin} 🔥`;
-        } else {
-          SFX.win();
-          document.getElementById("slotStatus").textContent = `🎉 مبروك! ربحت +${totalWin}`;
-        }
+      roundWin = Math.round(roundWin * 100) / 100;
+      if (roundWin > 0) {
+        await setBalance(balance + roundWin);
+        Sound.win();
         haptic("win");
+        document.getElementById("srStatus").textContent = `إجمالي الربح: +${roundWin}`;
       } else {
-        document.getElementById("slotStatus").textContent = isFree ? "استمر! باقي لفات مجانية..." : "حظ أوفر باللفة الجاية 🍀";
+        document.getElementById("srStatus").textContent = isFree ? "لا يوجد تطابق في هذه اللفة" : "لم يتحقق تطابق في هذه الجولة";
       }
 
-      if (freeSpinsLeft === 0) {
-        document.getElementById("fsBanner").style.display = "none";
+      if (srFreeSpins <= 0) {
+        document.getElementById("fsBadge").style.display = "none";
       }
 
-      isSpinning = false;
+      srBusy = false;
       document.getElementById("spinBtn").disabled = false;
+      document.getElementById("buyBonusBtn").disabled = false;
 
-      if (freeSpinsLeft > 0) {
-        setTimeout(() => spinSlot(), 850);
-      } else if (autoSpin) {
+      if (srFreeSpins > 0) {
+        setTimeout(runSugarSpin, 600);
+      } else if (srAuto) {
         setTimeout(() => {
-          if (autoSpin) spinSlot();
-        }, 750);
+          if (srAuto) runSugarSpin();
+        }, 550);
       }
     }
 
     document.getElementById("spinBtn").addEventListener("click", () => {
-      SFX.click();
-      spinSlot();
+      Sound.tap();
+      runSugarSpin();
     });
 
-    // ================= BLACKJACK 21 LOGIC =================
+    document.getElementById("buyBonusBtn").addEventListener("click", async () => {
+      if (srBusy || srFreeSpins > 0) return;
+      const cost = Math.min(500, srBet * 20);
+      if (balance < cost) {
+        Sound.loss();
+        haptic("loss");
+        document.getElementById("srStatus").textContent = `الرصيد غير كافٍ لشراء البونص (${cost})`;
+        return;
+      }
+      Sound.tap();
+      await setBalance(balance - cost);
+      initSpots();
+      srFreeSpins = 6;
+      document.getElementById("fsRem").textContent = srFreeSpins;
+      document.getElementById("fsBadge").style.display = "inline-block";
+      document.getElementById("srStatus").textContent = "تم تفعيل 6 لفات بونص مع بقاء المضاعفات";
+      setTimeout(runSugarSpin, 350);
+    });
+
+    document.getElementById("autoBtn").addEventListener("click", (e) => {
+      Sound.tap();
+      srAuto = !srAuto;
+      e.currentTarget.classList.toggle("active", srAuto);
+      document.getElementById("autoState").textContent = srAuto ? "ON" : "OFF";
+      if (srAuto && !srBusy) runSugarSpin();
+    });
+
+    createInitialBoard();
+    drawBoard();
+    updateBonusLabel();
+
+    // BLACKJACK 21
     const SUITS = ["♠", "♥", "♦", "♣"];
     const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
-
     let bjBet = 10;
-    let deck = [];
-    let playerHand = [];
-    let dealerHand = [];
-    let bjActive = false;
-    let dealerHidden = true;
+    let bjDeck = [];
+    let pHand = [];
+    let dHand = [];
+    let bjPlaying = false;
+    let hideDealerCard = true;
 
-    document.querySelectorAll("#bjBetBar .bet-chip").forEach(chip => {
-      chip.addEventListener("click", () => {
-        if (bjActive) return;
-        SFX.click();
+    document.querySelectorAll("#bjBets .bet-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (bjPlaying) return;
+        Sound.tap();
         haptic("light");
-        document.querySelectorAll("#bjBetBar .bet-chip").forEach(c => c.classList.remove("active"));
-        chip.classList.add("active");
-        bjBet = Number(chip.dataset.bet);
+        document.querySelectorAll("#bjBets .bet-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        bjBet = Number(btn.dataset.bet);
       });
     });
 
-    function buildDeck() {
-      const d = [];
-      for (const s of SUITS) {
-        for (const r of RANKS) {
-          d.push({ suit: s, rank: r });
-        }
-      }
-      for (let i = d.length - 1; i > 0; i--) {
+    function freshDeck() {
+      const arr = [];
+      for (const s of SUITS) for (const r of RANKS) arr.push({ s, r });
+      for (let i = arr.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [d[i], d[j]] = [d[j], d[i]];
+        [arr[i], arr[j]] = [arr[j], arr[i]];
       }
-      return d;
+      return arr;
     }
 
-    function handValue(hand) {
-      let total = 0;
+    function calcScore(hand) {
+      let sum = 0;
       let aces = 0;
       for (const c of hand) {
-        if (c.rank === "A") {
+        if (c.r === "A") {
           aces++;
-          total += 11;
-        } else if (["K", "Q", "J"].includes(c.rank)) {
-          total += 10;
+          sum += 11;
+        } else if (["K", "Q", "J"].includes(c.r)) {
+          sum += 10;
         } else {
-          total += Number(c.rank);
+          sum += Number(c.r);
         }
       }
-      while (total > 21 && aces > 0) {
-        total -= 10;
+      while (sum > 21 && aces > 0) {
+        sum -= 10;
         aces--;
       }
-      return total;
+      return sum;
     }
 
-    function renderCardEl(card, hidden = false) {
-      const div = document.createElement("div");
+    function makeCard(c, hidden = false) {
+      const el = document.createElement("div");
       if (hidden) {
-        div.className = "playing-card back";
-        return div;
+        el.className = "card back";
+        return el;
       }
-      const isRed = card.suit === "♥" || card.suit === "♦";
-      div.className = "playing-card" + (isRed ? " red" : "");
-      div.innerHTML = `
-        <div style="text-align:left;">${card.rank}</div>
-        <div class="card-center">${card.suit}</div>
-        <div style="text-align:right;">${card.rank}</div>
-      `;
-      return div;
+      const red = c.s === "♥" || c.s === "♦";
+      el.className = "card" + (red ? " red" : "");
+      el.innerHTML = `<span>${c.r}</span><span class="card-mid">${c.s}</span><span style="text-align:left;">${c.r}</span>`;
+      return el;
     }
 
-    function renderBlackjack() {
-      const dRow = document.getElementById("dealerCards");
-      const pRow = document.getElementById("playerCards");
-      dRow.innerHTML = "";
-      pRow.innerHTML = "";
-
-      dealerHand.forEach((c, idx) => {
-        dRow.appendChild(renderCardEl(c, dealerHidden && idx === 1));
-      });
-      playerHand.forEach(c => {
-        pRow.appendChild(renderCardEl(c, false));
-      });
-
-      document.getElementById("playerScore").textContent = handValue(playerHand);
-      document.getElementById("dealerScore").textContent = dealerHidden && dealerHand.length > 0
-        ? handValue([dealerHand[0]])
-        : handValue(dealerHand);
+    function renderBj() {
+      const dBox = document.getElementById("dealerCards");
+      const pBox = document.getElementById("playerCards");
+      dBox.innerHTML = "";
+      pBox.innerHTML = "";
+      dHand.forEach((c, idx) => dBox.appendChild(makeCard(c, hideDealerCard && idx === 1)));
+      pHand.forEach(c => pBox.appendChild(makeCard(c, false)));
+      document.getElementById("playerScore").textContent = calcScore(pHand);
+      document.getElementById("dealerScore").textContent = hideDealerCard && dHand.length > 0 ? calcScore([dHand[0]]) : calcScore(dHand);
     }
 
-    function setBjButtons(active, canDouble = false) {
-      document.getElementById("bjDealBtn").disabled = active;
-      document.getElementById("bjHitBtn").disabled = !active;
-      document.getElementById("bjStandBtn").disabled = !active;
-      document.getElementById("bjDoubleBtn").disabled = !(active && canDouble);
+    function setBjControls(playing, canDouble = false) {
+      document.getElementById("bjDeal").disabled = playing;
+      document.getElementById("bjHit").disabled = !playing;
+      document.getElementById("bjStand").disabled = !playing;
+      document.getElementById("bjDouble").disabled = !(playing && canDouble);
     }
 
-    async function endBjRound(msg, payoutMultiplier) {
-      bjActive = false;
-      dealerHidden = false;
-      renderBlackjack();
-      setBjButtons(false);
-
-      const winAmt = Math.round(bjBet * payoutMultiplier * 100) / 100;
-      if (winAmt > 0) {
-        await syncSaveBalance(userBalance + winAmt);
-      }
-
-      if (payoutMultiplier > 1) {
-        SFX.win();
+    async function finishBj(msg, mult) {
+      bjPlaying = false;
+      hideDealerCard = false;
+      renderBj();
+      setBjControls(false);
+      const payout = Math.round(bjBet * mult * 100) / 100;
+      if (payout > 0) await setBalance(balance + payout);
+      if (mult > 1) {
+        Sound.win();
         haptic("win");
-      } else if (payoutMultiplier === 1) {
-        SFX.click();
-      } else {
-        SFX.lose();
+      } else if (mult === 0) {
+        Sound.loss();
         haptic("loss");
+      } else {
+        Sound.tap();
       }
       document.getElementById("bjStatus").textContent = msg;
     }
 
-    document.getElementById("bjDealBtn").addEventListener("click", async () => {
-      if (bjActive) return;
-      if (userBalance < bjBet) {
-        SFX.lose();
+    document.getElementById("bjDeal").addEventListener("click", async () => {
+      if (bjPlaying) return;
+      if (balance < bjBet) {
+        Sound.loss();
         haptic("loss");
-        document.getElementById("bjStatus").textContent = "❌ رصيدك غير كافٍ! اشحن من البوت.";
+        document.getElementById("bjStatus").textContent = "الرصيد غير كافٍ";
         return;
       }
+      await setBalance(balance - bjBet);
+      bjDeck = freshDeck();
+      pHand = [bjDeck.pop(), bjDeck.pop()];
+      dHand = [bjDeck.pop(), bjDeck.pop()];
+      bjPlaying = true;
+      hideDealerCard = true;
+      Sound.pop(0);
+      renderBj();
 
-      await syncSaveBalance(userBalance - bjBet);
-      deck = buildDeck();
-      playerHand = [deck.pop(), deck.pop()];
-      dealerHand = [deck.pop(), deck.pop()];
-      bjActive = true;
-      dealerHidden = true;
-
-      SFX.card();
-      haptic("medium");
-      renderBlackjack();
-
-      const pVal = handValue(playerHand);
-      if (pVal === 21) {
-        await endBjRound(`🔥 BLACKJACK! ربحت +${bjBet * 2.5}`, 2.5);
+      if (calcScore(pHand) === 21) {
+        await finishBj(`BLACKJACK · ربح +${bjBet * 2.5}`, 2.5);
         return;
       }
-
-      document.getElementById("bjStatus").textContent = "اختر: سحب ورقة (HIT) أو توقف (STAND)";
-      setBjButtons(true, userBalance >= bjBet);
+      document.getElementById("bjStatus").textContent = "اختر HIT أو STAND أو DOUBLE";
+      setBjControls(true, balance >= bjBet);
     });
 
-    document.getElementById("bjHitBtn").addEventListener("click", async () => {
-      if (!bjActive) return;
-      playerHand.push(deck.pop());
-      SFX.card();
-      haptic("light");
-      renderBlackjack();
-
-      const pVal = handValue(playerHand);
-      if (pVal > 21) {
-        await endBjRound("💥 تجاوزت 21 (Bust)! خسرت الجولة.", 0);
-      } else if (pVal === 21) {
-        await dealerTurn();
-      } else {
-        setBjButtons(true, false);
-      }
+    document.getElementById("bjHit").addEventListener("click", async () => {
+      if (!bjPlaying) return;
+      pHand.push(bjDeck.pop());
+      Sound.pop(1);
+      renderBj();
+      const s = calcScore(pHand);
+      if (s > 21) await finishBj("تجاوزت 21 · خسارة الجولة", 0);
+      else if (s === 21) await runDealer();
+      else setBjControls(true, false);
     });
 
-    async function dealerTurn() {
-      bjActive = false;
-      dealerHidden = false;
-      setBjButtons(false);
-      renderBlackjack();
+    async function runDealer() {
+      bjPlaying = false;
+      hideDealerCard = false;
+      setBjControls(false);
+      renderBj();
 
-      while (handValue(dealerHand) < 17) {
-        await new Promise(r => setTimeout(r, 420));
-        dealerHand.push(deck.pop());
-        SFX.card();
-        renderBlackjack();
+      while (calcScore(dHand) < 17) {
+        await new Promise(r => setTimeout(r, 380));
+        dHand.push(bjDeck.pop());
+        Sound.pop(2);
+        renderBj();
       }
 
-      const pVal = handValue(playerHand);
-      const dVal = handValue(dealerHand);
-
-      if (dVal > 21 || pVal > dVal) {
-        await endBjRound(`🎉 مبروك! فزت بـ +${bjBet * 2}`, 2);
-      } else if (pVal === dVal) {
-        await endBjRound("🤝 تعادل (Push)! تم إرجاع رهانك.", 1);
-      } else {
-        await endBjRound("😔 الموزع أقرب إلى 21. حظ أوفر!", 0);
-      }
+      const ps = calcScore(pHand);
+      const ds = calcScore(dHand);
+      if (ds > 21 || ps > ds) await finishBj(`فوز · ربح +${bjBet * 2}`, 2);
+      else if (ps === ds) await finishBj("تعادل · تم إرجاع الرهان", 1);
+      else await finishBj("خسارة الجولة", 0);
     }
 
-    document.getElementById("bjStandBtn").addEventListener("click", () => {
-      if (!bjActive) return;
-      SFX.click();
-      dealerTurn();
+    document.getElementById("bjStand").addEventListener("click", () => {
+      if (!bjPlaying) return;
+      Sound.tap();
+      runDealer();
     });
 
-    document.getElementById("bjDoubleBtn").addEventListener("click", async () => {
-      if (!bjActive || userBalance < bjBet) return;
-      await syncSaveBalance(userBalance - bjBet);
+    document.getElementById("bjDouble").addEventListener("click", async () => {
+      if (!bjPlaying || balance < bjBet) return;
+      await setBalance(balance - bjBet);
       bjBet *= 2;
-      playerHand.push(deck.pop());
-      SFX.card();
-      haptic("medium");
-      renderBlackjack();
-
-      const pVal = handValue(playerHand);
-      if (pVal > 21) {
-        await endBjRound("💥 تجاوزت 21 بعد المضاعفة!", 0);
+      pHand.push(bjDeck.pop());
+      Sound.pop(1);
+      renderBj();
+      if (calcScore(pHand) > 21) {
+        await finishBj("تجاوزت 21 بعد المضاعفة", 0);
         bjBet /= 2;
       } else {
-        await dealerTurn();
+        await runDealer();
         bjBet /= 2;
       }
     });
 
-    // Start Session
-    initUserSession();
+    loadUser();
   </script>
 </body>
 </html>
