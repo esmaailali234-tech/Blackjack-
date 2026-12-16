@@ -13,15 +13,38 @@ import urllib.request
 BOT_TOKEN = "9083542159:AAE4l_jbe6IcdfYmNI7bPHqZ0FbPnl9owZA"
 ADMIN_IDS = {6729393719}
 FIREBASE_DB_URL = "https://blackjack-bot-27797-default-rtdb.firebaseio.com"
-WEBSITE_URL = "https://your-site.example.com"
+WEBSITE_URL = "https://blackjack-urko.onrender.com"
+
+MIN_DEPOSIT = 200.0
+MIN_WITHDRAW = 2000.0
+OPS_FEE_RATE = 0.10  # 10% أغراض تشغيلية
 
 TG_API = f"https://api.telegram.org/bot{BOT_TOKEN}"
 USER_STATES = {}
 
 
-# --- سيرفر خفيف لفتح بورت Render ---
-class _HealthHandler(BaseHTTPRequestHandler):
+# --- سيرفر الويب لعرض الـ Mini App وإبقاء Render نشطاً ---
+class _MiniAppHandler(BaseHTTPRequestHandler):
     def do_GET(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path in ("/", "/index.html"):
+            try:
+                base_dir = os.path.dirname(os.path.abspath(__file__))
+                html_path = os.path.join(base_dir, "index.html")
+                with open(html_path, "rb") as f:
+                    content = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.end_headers()
+                self.wfile.write(content)
+                return
+            except Exception as e:
+                self.send_response(500)
+                self.end_headers()
+                self.wfile.write(f"Error loading Mini App: {e}".encode("utf-8"))
+                return
+
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.end_headers()
@@ -33,10 +56,10 @@ class _HealthHandler(BaseHTTPRequestHandler):
 
 def start_keepalive_server():
     port = int(os.environ.get("PORT", "10000"))
-    server = HTTPServer(("0.0.0.0", port), _HealthHandler)
+    server = HTTPServer(("0.0.0.0", port), _MiniAppHandler)
     t = threading.Thread(target=server.serve_forever, daemon=True)
     t.start()
-    print(f"HTTP keepalive server listening on port {port}")
+    print(f"Mini App & HTTP server listening on port {port}")
 
 
 # --- دوال الاتصال بـ Firebase Realtime Database ---
@@ -146,6 +169,8 @@ def init_defaults():
         fb_put("settings/shamcash_code", "SHAM-000000")
     if fb_get("settings/support_contact") is None:
         fb_put("settings/support_contact", "+963900000000")
+    if fb_get("stats/ops_total") is None:
+        fb_put("stats/ops_total", 0.0)
 
 
 def get_setting(key: str, default_val: str) -> str:
@@ -155,6 +180,18 @@ def get_setting(key: str, default_val: str) -> str:
 
 def set_setting(key: str, new_val: str):
     fb_put(f"settings/{key}", new_val.strip())
+
+
+def calc_withdraw_breakdown(amount: float) -> tuple[float, float]:
+    gross = round(float(amount), 2)
+    ops_fee = round(gross * OPS_FEE_RATE, 2)
+    net_payout = round(gross - ops_fee, 2)
+    return ops_fee, net_payout
+
+
+def record_ops_fee(fee_amount: float):
+    current = float(fb_get("stats/ops_total") or 0.0)
+    fb_put("stats/ops_total", round(current + float(fee_amount), 2))
 
 
 def ensure_user(tg_id: int, name: str) -> dict:
@@ -193,6 +230,8 @@ def create_order(
     amount: float,
     info: str,
     photo_id: str | None = None,
+    ops_fee: float = 0.0,
+    net_amount: float | None = None,
 ) -> str:
     res = fb_post(
         "orders",
@@ -201,6 +240,8 @@ def create_order(
             "kind": kind,
             "method": method,
             "amount": float(amount),
+            "ops_fee": float(ops_fee),
+            "net_amount": float(net_amount if net_amount is not None else amount),
             "info": info,
             "photo_id": photo_id,
             "status": "pending",
@@ -232,13 +273,17 @@ def decide_order(order_id: str, approve: bool):
     new_status = "approved" if approve else "rejected"
     tg_id = order["tg_id"]
     amt = float(order["amount"])
+    ops_fee = float(order.get("ops_fee", round(amt * OPS_FEE_RATE, 2)))
     u = get_user(tg_id) or {"tg_id": tg_id, "name": "مستخدم", "balance": 0.0}
     bal = float(u.get("balance", 0.0))
 
     if order.get("kind") == "deposit" and approve:
-        fb_patch(f"users/{tg_id}", {"balance": bal + amt})
-    elif order.get("kind") == "withdraw" and not approve:
-        fb_patch(f"users/{tg_id}", {"balance": bal + amt})
+        fb_patch(f"users/{tg_id}", {"balance": round(bal + amt, 2)})
+    elif order.get("kind") == "withdraw":
+        if approve:
+            record_ops_fee(ops_fee)
+        else:
+            fb_patch(f"users/{tg_id}", {"balance": round(bal + amt, 2)})
 
     fb_patch(f"orders/{order_id}", {"status": new_status})
     order["status"] = new_status
@@ -260,6 +305,7 @@ BACK_TEXT = "🔙 رجوع"
 
 def main_kb(uid: int) -> dict:
     rows = [
+        [{"text": "🎮 دخول الألعاب (Mini App)", "web_app": {"url": WEBSITE_URL}}],
         [{"text": "👤 حسابي"}, {"text": "💰 رصيدي"}],
         [{"text": "📥 شحن سيرياتيل كاش"}, {"text": "🏦 شحن شام كاش"}],
         [{"text": "📤 سحب رصيد"}, {"text": "📜 طلباتي"}],
@@ -335,19 +381,21 @@ def handle_message(msg: dict):
     if text == "/start":
         USER_STATES.pop(uid, None)
         u = ensure_user(uid, name)
-        link_kb = {
+        mini_app_kb = {
             "inline_keyboard": [
-                [{"text": "🌐 دخول إلى الموقع", "url": site_link_for(u["token"])}]
+                [{"text": "🎰 افتح الألعاب الآن (Mini App)", "web_app": {"url": site_link_for(u["token"])}}]
             ]
         }
         send_msg(
             chat_id,
             f"أهلاً بك يا <b>{name}</b> 👋\n"
             f"تم تفعيل حسابك في قاعدة البيانات.\n"
-            f"💰 رصيدك: <b>{float(u.get('balance', 0)):g}</b>",
+            f"💰 رصيدك: <b>{float(u.get('balance', 0)):g}</b>\n"
+            f"• أقل مبلغ للشحن: <b>{MIN_DEPOSIT:g}</b>\n"
+            f"• أقل مبلغ للسحب: <b>{MIN_WITHDRAW:g}</b> (خصم 10% أغراض تشغيلية)",
             main_kb(uid),
         )
-        send_msg(chat_id, "رابط الدخول المباشر:", link_kb)
+        send_msg(chat_id, "اضغط بالأسفل لفتح البلاك جاك ولعبة Golden Tree مباشرة:", mini_app_kb)
         return
 
     state_info = USER_STATES.get(uid)
@@ -357,10 +405,19 @@ def handle_message(msg: dict):
         if st == "dep_amount":
             try:
                 amt = float(text.replace(",", "."))
-                if amt <= 0:
-                    raise ValueError
+                if amt < MIN_DEPOSIT:
+                    send_msg(
+                        chat_id,
+                        f"❌ أقل مبلغ للشحن هو <b>{MIN_DEPOSIT:g}</b>. أرسل مبلغاً يساوي {MIN_DEPOSIT:g} أو أكثر، أو اضغط <b>🔙 رجوع</b>.",
+                        back_kb(),
+                    )
+                    return
             except ValueError:
-                send_msg(chat_id, "❌ اكتب مبلغاً صحيحاً أكبر من صفر، أو اضغط <b>🔙 رجوع</b>.", back_kb())
+                send_msg(
+                    chat_id,
+                    f"❌ اكتب مبلغاً صحيحاً (الحد الأدنى <b>{MIN_DEPOSIT:g}</b>)، أو اضغط <b>🔙 رجوع</b>.",
+                    back_kb(),
+                )
                 return
             method = state_info.get("method", "syriatel")
             USER_STATES[uid] = {"state": "dep_proof", "method": method, "amt": amt}
@@ -395,42 +452,83 @@ def handle_message(msg: dict):
         if st == "wd_amount":
             try:
                 amt = float(text.replace(",", "."))
-                if amt <= 0:
-                    raise ValueError
+                if amt < MIN_WITHDRAW:
+                    send_msg(
+                        chat_id,
+                        f"❌ أقل مبلغ للسحب هو <b>{MIN_WITHDRAW:g}</b>. أرسل مبلغاً يساوي {MIN_WITHDRAW:g} أو أكثر، أو اضغط <b>🔙 رجوع</b>.",
+                        back_kb(),
+                    )
+                    return
             except ValueError:
-                send_msg(chat_id, "❌ اكتب مبلغاً صحيحاً أكبر من صفر، أو اضغط <b>🔙 رجوع</b>.", back_kb())
+                send_msg(
+                    chat_id,
+                    f"❌ اكتب مبلغاً صحيحاً (الحد الأدنى للسحب <b>{MIN_WITHDRAW:g}</b>)، أو اضغط <b>🔙 رجوع</b>.",
+                    back_kb(),
+                )
                 return
             u = get_user(uid)
             bal = float(u.get("balance", 0.0)) if u else 0.0
             if bal < amt:
-                send_msg(chat_id, "❌ رصيدك غير كافٍ. أرسل مبلغاً أقل أو اضغط <b>🔙 رجوع</b>.", back_kb())
+                send_msg(
+                    chat_id,
+                    f"❌ رصيدك الحالي (<b>{bal:g}</b>) غير كافٍ لسحب <b>{amt:g}</b>. أرسل مبلغاً أقل أو اضغط <b>🔙 رجوع</b>.",
+                    back_kb(),
+                )
                 return
-            USER_STATES[uid] = {"state": "wd_target", "amt": amt}
-            send_msg(chat_id, "أرسل <b>رقم السيرياتيل كاش أو شام كاش</b> أو بيانات الاستلام:", back_kb())
+            ops_fee, net_payout = calc_withdraw_breakdown(amt)
+            USER_STATES[uid] = {
+                "state": "wd_target",
+                "amt": amt,
+                "ops_fee": ops_fee,
+                "net_payout": net_payout,
+            }
+            send_msg(
+                chat_id,
+                f"📊 تفاصيل السحب:\n"
+                f"• المبلغ المخصوم من الرصيد: <b>{amt:g}</b>\n"
+                f"• نسبة الأغراض التشغيلية (10%): <b>{ops_fee:g}</b>\n"
+                f"• الصافي المستحق لك: <b>{net_payout:g}</b>\n\n"
+                f"أرسل الآن <b>رقم السيرياتيل كاش أو شام كاش</b> أو بيانات الاستلام:",
+                back_kb(),
+            )
             return
 
         if st == "wd_target":
             if not text:
                 send_msg(chat_id, "❌ أرسل بيانات الاستلام أو اضغط <b>🔙 رجوع</b>.", back_kb())
                 return
-            amt = state_info["amt"]
+            amt = float(state_info["amt"])
+            ops_fee, net_payout = calc_withdraw_breakdown(amt)
             u = get_user(uid)
             bal = float(u.get("balance", 0.0)) if u else 0.0
             if bal < amt:
                 cancel_to_main(uid, chat_id, "❌ رصيدك غير كافٍ.")
                 return
-            fb_patch(f"users/{uid}", {"balance": bal - amt})
-            oid = create_order(uid, "withdraw", "wallet", amt, text)
+            fb_patch(f"users/{uid}", {"balance": round(bal - amt, 2)})
+            oid = create_order(
+                uid,
+                "withdraw",
+                "wallet",
+                amt,
+                text,
+                ops_fee=ops_fee,
+                net_amount=net_payout,
+            )
             USER_STATES.pop(uid, None)
             send_msg(
                 chat_id,
-                f"✅ تم تسجيل طلب السحب رقم <b>#{oid}</b> بقيمة <b>{amt:g}</b>.",
+                f"✅ تم تسجيل طلب السحب رقم <b>#{oid}</b>:\n"
+                f"• المبلغ المطلوب: <b>{amt:g}</b>\n"
+                f"• الأغراض التشغيلية (10%): <b>{ops_fee:g}</b>\n"
+                f"• الصافي للاستلام: <b>{net_payout:g}</b>",
                 main_kb(uid),
             )
             txt = (
                 f"📤 <b>طلب سحب #{oid}</b>\n"
                 f"👤 من: {name} (<code>{uid}</code>)\n"
-                f"💵 المبلغ: <b>{amt:g}</b>\n"
+                f"💵 المبلغ الإجمالي: <b>{amt:g}</b>\n"
+                f"⚙️ أغراض تشغيلية (10%): <b>{ops_fee:g}</b>\n"
+                f"💸 الصافي للتحويل: <b>{net_payout:g}</b>\n"
                 f"📲 الاستلام: <code>{text}</code>"
             )
             for aid in ADMIN_IDS:
@@ -457,7 +555,7 @@ def handle_message(msg: dict):
         u = ensure_user(uid, name)
         link_kb = {
             "inline_keyboard": [
-                [{"text": "🌐 فتح الموقع", "url": site_link_for(u["token"])}]
+                [{"text": "🎰 فتح الألعاب (Mini App)", "web_app": {"url": site_link_for(u["token"])}}]
             ]
         }
         send_msg(
@@ -480,7 +578,8 @@ def handle_message(msg: dict):
         send_msg(
             chat_id,
             f"📥 <b>الشحن عبر سيرياتيل كاش</b>\n"
-            f"كود التحويل الحالي: <code>{code}</code>\n\n"
+            f"كود التحويل الحالي: <code>{code}</code>\n"
+            f"أقل مبلغ للشحن: <b>{MIN_DEPOSIT:g}</b>\n\n"
             f"أرسل <b>المبلغ</b> الذي حوّلته (أرقام فقط) أو اضغط <b>🔙 رجوع</b>:",
             back_kb(),
         )
@@ -492,17 +591,21 @@ def handle_message(msg: dict):
         send_msg(
             chat_id,
             f"🏦 <b>الشحن عبر شام كاش</b>\n"
-            f"كود / حساب التحويل الحالي: <code>{code}</code>\n\n"
+            f"كود / حساب التحويل الحالي: <code>{code}</code>\n"
+            f"أقل مبلغ للشحن: <b>{MIN_DEPOSIT:g}</b>\n\n"
             f"أرسل <b>المبلغ</b> الذي حوّلته (أرقام فقط) أو اضغط <b>🔙 رجوع</b>:",
             back_kb(),
         )
 
     elif text == "📤 سحب رصيد":
         u = ensure_user(uid, name)
+        bal = float(u.get("balance", 0.0))
         USER_STATES[uid] = {"state": "wd_amount"}
         send_msg(
             chat_id,
-            f"📤 رصيدك المتاح: <b>{float(u.get('balance', 0)):g}</b>\n"
+            f"📤 رصيدك المتاح: <b>{bal:g}</b>\n"
+            f"• أقل مبلغ للسحب: <b>{MIN_WITHDRAW:g}</b>\n"
+            f"• نسبة الأغراض التشغيلية: <b>10%</b>\n\n"
             f"أرسل <b>المبلغ</b> المطلوب سحبه أو اضغط <b>🔙 رجوع</b>:",
             back_kb(),
         )
@@ -527,7 +630,11 @@ def handle_message(msg: dict):
             k = kind_ar.get(o.get("kind", ""), o.get("kind", ""))
             st = status_ar.get(o.get("status", ""), o.get("status", ""))
             amt = float(o.get("amount", 0))
-            lines.append(f"• <b>{k}</b> ({amt:g}) — {st}")
+            if o.get("kind") == "withdraw":
+                net = float(o.get("net_amount", round(amt * 0.9, 2)))
+                lines.append(f"• <b>{k}</b> ({amt:g} | صافي {net:g}) — {st}")
+            else:
+                lines.append(f"• <b>{k}</b> ({amt:g}) — {st}")
         send_msg(chat_id, "\n".join(lines), main_kb(uid))
 
     elif text == "🎁 هدية يومية":
@@ -542,7 +649,7 @@ def handle_message(msg: dict):
             send_msg(chat_id, f"⏳ الهدية اليومية متاحة بعد <b>{hrs} ساعة و {mins} دقيقة</b>.", main_kb(uid))
             return
         bonus_amt = 10.0
-        new_bal = float(u.get("balance", 0.0)) + bonus_amt
+        new_bal = round(float(u.get("balance", 0.0)) + bonus_amt, 2)
         fb_patch(f"users/{uid}", {"balance": new_bal, "last_bonus": now_ts})
         send_msg(
             chat_id,
@@ -565,12 +672,15 @@ def handle_message(msg: dict):
         s_code = get_setting("syriatel_code", "000000")
         c_code = get_setting("shamcash_code", "SHAM-000000")
         sup = get_setting("support_contact", "+963900000000")
+        ops_total = float(fb_get("stats/ops_total") or 0.0)
         send_msg(
             chat_id,
             f"⚙️ <b>لوحة الأدمن</b>\n"
             f"• كود سيرياتيل كاش: <code>{s_code}</code>\n"
             f"• كود شام كاش: <code>{c_code}</code>\n"
-            f"• رقم/بيانات الدعم: <code>{sup}</code>",
+            f"• رقم/بيانات الدعم: <code>{sup}</code>\n"
+            f"• إجمالي الأغراض التشغيلية (10%): <b>{ops_total:g}</b>\n"
+            f"• أقل شحن: <b>{MIN_DEPOSIT:g}</b> | أقل سحب: <b>{MIN_WITHDRAW:g}</b>",
             admin_panel_kb(),
         )
 
@@ -613,9 +723,13 @@ def handle_callback(cb: dict):
         if order:
             u = get_user(order["tg_id"])
             bal = float(u.get("balance", 0.0)) if u else 0.0
+            extra = ""
+            if order.get("kind") == "withdraw" and approve:
+                net = float(order.get("net_amount", round(float(order["amount"]) * 0.9, 2)))
+                extra = f"\n💸 الصافي المستحق: <b>{net:g}</b>"
             send_msg(
                 order["tg_id"],
-                f"تحديث طلب رقم <b>#{oid}</b> (<b>{float(order['amount']):g}</b>): <b>{label}</b>\n"
+                f"تحديث طلب رقم <b>#{oid}</b> (<b>{float(order['amount']):g}</b>): <b>{label}</b>{extra}\n"
                 f"💰 رصيدك الحالي: <b>{bal:g}</b>",
             )
 
