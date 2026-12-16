@@ -1,7 +1,10 @@
 import asyncio
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import os
 import re
 import secrets
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -14,6 +17,26 @@ WEBSITE_URL = "https://your-site.example.com"
 
 TG_API = f"https://api.telegram.org/bot{BOT_TOKEN}"
 USER_STATES = {}
+
+
+# --- سيرفر خفيف لفتح بورت Render ---
+class _HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(b"OK")
+
+    def log_message(self, format, *args):
+        return
+
+
+def start_keepalive_server():
+    port = int(os.environ.get("PORT", "10000"))
+    server = HTTPServer(("0.0.0.0", port), _HealthHandler)
+    t = threading.Thread(target=server.serve_forever, daemon=True)
+    t.start()
+    print(f"HTTP keepalive server listening on port {port}")
 
 
 # --- دوال الاتصال بـ Firebase Realtime Database ---
@@ -276,7 +299,6 @@ def decision_kb(order_id: str) -> dict:
 
 
 def support_kb(support_val: str) -> dict | None:
-    # إذا كان النص رقماً أو يبدأ بـ +، نضيف زر اتصال/تليجرام عند الإمكان
     cleaned = re.sub(r"[^\d+]", "", support_val)
     buttons = []
     if len(cleaned) >= 7:
@@ -306,7 +328,6 @@ def handle_message(msg: dict):
     photo_id = photos[-1]["file_id"] if photos else None
     caption = (msg.get("caption") or "").strip()
 
-    # زر الرجوع أو أمر الإلغاء يعمل بأي وقت
     if text in (BACK_TEXT, "/cancel"):
         cancel_to_main(uid, chat_id)
         return
@@ -333,7 +354,6 @@ def handle_message(msg: dict):
     if state_info:
         st = state_info.get("state")
 
-        # إدخال مبلغ الشحن (سيرياتيل كاش أو شام كاش)
         if st == "dep_amount":
             try:
                 amt = float(text.replace(",", "."))
@@ -347,7 +367,6 @@ def handle_message(msg: dict):
             send_msg(chat_id, "أرسل <b>رقم العملية</b> أو <b>صورة إشعار التحويل</b>:", back_kb())
             return
 
-        # إثبات الشحن
         if st == "dep_proof":
             amt = state_info["amt"]
             method = state_info.get("method", "syriatel")
@@ -373,7 +392,6 @@ def handle_message(msg: dict):
                     send_msg(aid, cap, decision_kb(oid))
             return
 
-        # مبلغ السحب
         if st == "wd_amount":
             try:
                 amt = float(text.replace(",", "."))
@@ -391,7 +409,6 @@ def handle_message(msg: dict):
             send_msg(chat_id, "أرسل <b>رقم السيرياتيل كاش أو شام كاش</b> أو بيانات الاستلام:", back_kb())
             return
 
-        # جهة الاستلام للسحب
         if st == "wd_target":
             if not text:
                 send_msg(chat_id, "❌ أرسل بيانات الاستلام أو اضغط <b>🔙 رجوع</b>.", back_kb())
@@ -420,7 +437,6 @@ def handle_message(msg: dict):
                 send_msg(aid, txt, decision_kb(oid))
             return
 
-        # تعديل إعدادات الأدمن (كود سيرياتيل، كود شام كاش، رقم الدعم)
         if st == "admin_setting" and is_admin(uid):
             if not text:
                 send_msg(chat_id, "❌ القيمة لا يمكن أن تكون فارغة. أرسل القيمة الجديدة أو اضغط <b>🔙 رجوع</b>.", back_kb())
@@ -437,7 +453,6 @@ def handle_message(msg: dict):
             send_msg(chat_id, f"✅ تم تحديث <b>{lbl}</b> إلى: <code>{text}</code>", main_kb(uid))
             return
 
-    # --- الأزرار الرئيسية ---
     if text == "👤 حسابي":
         u = ensure_user(uid, name)
         link_kb = {
@@ -519,7 +534,7 @@ def handle_message(msg: dict):
         u = ensure_user(uid, name)
         now_ts = int(time.time())
         last_b = int(u.get("last_bonus", 0) or 0)
-        cooldown = 86400  # 24 ساعة
+        cooldown = 86400
         if now_ts - last_b < cooldown:
             rem = cooldown - (now_ts - last_b)
             hrs = rem // 3600
@@ -606,6 +621,7 @@ def handle_callback(cb: dict):
 
 
 async def poll_loop():
+    start_keepalive_server()
     init_defaults()
     print("Bot started successfully! Send /start on Telegram.")
     offset = None
